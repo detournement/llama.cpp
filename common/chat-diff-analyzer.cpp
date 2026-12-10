@@ -319,6 +319,21 @@ void autoparser::collect_preserved_tokens() {
                 preserved_tokens.push_back(token);
             }
         }
+        // a marker can be text around a special token, e.g. "function<｜tool▁sep｜>"; only single tokens
+        // can be preserved, so keep the DeepSeek-style special tokens inside a marker as well
+        static const std::string open = "<\xEF\xBD\x9C", close = "\xEF\xBD\x9C>";
+        size_t pos = 0;
+        while ((pos = token.find(open, pos)) != std::string::npos) {
+            const size_t end = token.find(close, pos + open.size());
+            if (end == std::string::npos) {
+                break;
+            }
+            const std::string inner = token.substr(pos, end + close.size() - pos);
+            if (inner != token && std::find(preserved_tokens.begin(), preserved_tokens.end(), inner) == preserved_tokens.end()) {
+                preserved_tokens.push_back(inner);
+            }
+            pos = end + close.size();
+        }
     };
 
     add_token(reasoning.start);
